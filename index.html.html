@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameVault – Videospiel-Datenbank</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            discord: {
+              bg: '#1e1f22',
+              surface: '#2b2d31',
+              card: '#313338',
+              hover: '#383a40',
+              border: '#3f4147',
+              blurple: '#5865F2',
+              blurpleHover: '#4752C4',
+              text: '#dbdee1',
+              muted: '#949ba4',
+              green: '#23a55a',
+              yellow: '#f0b232',
+              red: '#f23f43',
+              blue: '#00a8fc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Dezente Scrollbars im Discord-Stil */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e1f22;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f4147;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4e5058;
+    }
+    .glass-header {
+      background: rgba(30, 31, 34, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    /* Einheitliche, feste Schriftgrößen für alle Spiele-Texte (unabhängig von Textlänge & Fenstergröße) */
+    .game-title-fixed {
+      font-size: 16px !important;
+      line-height: 22px !important;
+    }
+    .game-meta-fixed {
+      font-size: 12px !important;
+      line-height: 16px !important;
+    }
+    .game-desc-fixed {
+      font-size: 13px !important;
+      line-height: 19px !important;
+    }
+    .game-rating-fixed {
+      font-size: 13px !important;
+      line-height: 16px !important;
+    }
+  </style>
+</head>
+<body class="bg-discord-bg text-discord-text font-sans min-h-screen flex flex-col antialiased selection:bg-discord-blurple selection:text-white">
+
+  <!-- Toast-Benachrichtigungen (ersetzt alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Navigation / Header -->
+  <header class="sticky top-0 z-40 glass-header border-b border-discord-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Logo & Titel -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-discord-blurple to-indigo-700 flex items-center justify-center shadow-lg shadow-discord-blurple/20 shrink-0">
+          <!-- Gamepad SVG Icon -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12h4m-2-2v4m8-3h.01M18 13h.01M7 6h10a5 5 0 014.9 6.02l-1.1 5.5A3 3 0 0117.86 20c-.8 0-1.56-.32-2.12-.88L14 17.38h-4l-1.74 1.74A3 3 0 016.14 20a3 3 0 01-2.94-2.48l-1.1-5.5A5 5 0 017 6z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-white tracking-tight truncate">GameVault</h1>
+            <span id="data-source-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-discord-surface border border-discord-border text-discord-muted">
+              <span class="w-1.5 h-1.5 rounded-full bg-discord-yellow"></span>
+              Beispieldaten
+            </span>
+          </div>
+          <p class="text-xs text-discord-muted hidden sm:block truncate">Deine persönliche Videospiel-Datenbank für Discord & Web</p>
+        </div>
+      </div>
+
+      <!-- Aktionsbuttons -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-sync" title="Google Sheet neu laden" class="hidden p-2.5 rounded-xl bg-discord-surface hover:bg-discord-hover border border-discord-border text-discord-text transition-colors cursor-pointer">
+          <svg id="sync-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+
+        <button id="btn-open-discord" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-discord-surface hover:bg-discord-hover border border-discord-border text-sm font-medium text-white transition-all cursor-pointer">
+          <svg class="w-4 h-4 text-discord-blurple" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+          <span class="hidden md:inline">Auf Discord teilen</span>
+        </button>
+
+        <button id="btn-open-sheet" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-sm font-semibold text-white shadow-md shadow-discord-blurple/20 transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span class="hidden sm:inline">Google Sheet verbinden</span>
+          <span class="sm:hidden">Sheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hauptbereich -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Statistik-Dashboard -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Statistiken">
+      <!-- Gesamt -->
+      <div class="bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-discord-blurple/50 transition-colors">
+        <div>
+          <p class="text-xs sm:text-sm font-medium text-discord-muted">Gesamtanzahl</p>
+          <p id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-discord-blurple/15 text-discord-blurple flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Durchgespielt -->
+      <div class="bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-discord-green/50 transition-colors">
+        <div>
+          <p class="text-xs sm:text-sm font-medium text-discord-muted">Durchgespielt</p>
+          <p id="stat-completed" class="text-2xl sm:text-3xl font-extrabold text-discord-green mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-discord-green/15 text-discord-green flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Spiele gerade -->
+      <div class="bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-discord-blue/50 transition-colors">
+        <div>
+          <p class="text-xs sm:text-sm font-medium text-discord-muted">Aktuell am Spielen</p>
+          <p id="stat-playing" class="text-2xl sm:text-3xl font-extrabold text-discord-blue mt-1">0</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-discord-blue/15 text-discord-blue flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Durchschnittsbewertung -->
+      <div class="bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-discord-yellow/50 transition-colors">
+        <div>
+          <p class="text-xs sm:text-sm font-medium text-discord-muted">Ø Bewertung</p>
+          <div class="flex items-baseline gap-1 mt-1">
+            <p id="stat-avg" class="text-2xl sm:text-3xl font-extrabold text-discord-yellow">0.0</p>
+            <span class="text-xs text-discord-muted">/ 10</span>
+          </div>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-discord-yellow/15 text-discord-yellow flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter-, Such- und Sortierleiste -->
+    <section class="bg-discord-surface border border-discord-border rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row gap-3">
+        <!-- Echtzeit-Suche -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-discord-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Suche nach Titel, Genre oder Notizen..."
+            class="w-full pl-10 pr-4 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple focus:ring-1 focus:ring-discord-blurple transition-colors"
+          />
+        </div>
+
+        <!-- Dropdowns -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:w-auto">
+          <select id="filter-platform" class="bg-discord-bg border border-discord-border rounded-xl px-3 py-2.5 text-sm text-discord-text focus:outline-none focus:border-discord-blurple cursor-pointer">
+            <option value="">Alle Plattformen</option>
+          </select>
+
+          <select id="filter-status" class="bg-discord-bg border border-discord-border rounded-xl px-3 py-2.5 text-sm text-discord-text focus:outline-none focus:border-discord-blurple cursor-pointer">
+            <option value="">Alle Status</option>
+          </select>
+
+          <select id="filter-genre" class="bg-discord-bg border border-discord-border rounded-xl px-3 py-2.5 text-sm text-discord-text focus:outline-none focus:border-discord-blurple cursor-pointer">
+            <option value="">Alle Genres</option>
+          </select>
+
+          <select id="sort-select" class="bg-discord-bg border border-discord-border rounded-xl px-3 py-2.5 text-sm text-discord-text focus:outline-none focus:border-discord-blurple cursor-pointer">
+            <option value="rating-desc">Bewertung (hoch–tief)</option>
+            <option value="title-asc">Titel (A–Z)</option>
+            <option value="year-desc">Jahr (neu–alt)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Untere Zeile: Trefferanzahl, Filter zurücksetzen & Ansichtsumschalter -->
+      <div class="flex items-center justify-between pt-2 border-t border-discord-border/60 gap-3 flex-wrap">
+        <div class="flex items-center gap-3 text-xs sm:text-sm text-discord-muted">
+          <span id="results-count">0 Spiele angezeigt</span>
+          <button id="btn-reset-filters" class="hidden text-discord-blurple hover:underline font-medium cursor-pointer">
+            Filter zurücksetzen
+          </button>
+        </div>
+
+        <!-- Ansichtsumschalter Grid / Liste -->
+        <div class="inline-flex bg-discord-bg border border-discord-border rounded-xl p-1">
+          <button id="view-grid-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-card text-white shadow-sm transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+            </svg>
+            Karten
+          </button>
+          <button id="view-list-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-discord-muted hover:text-white transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+            Tabelle
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spiele-Anzeige: Grid -->
+    <section id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></section>
+
+    <!-- Spiele-Anzeige: Tabelle -->
+    <section id="games-table-wrapper" class="hidden bg-discord-surface border border-discord-border rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-discord-border bg-discord-bg/60 text-xs font-semibold uppercase tracking-wider text-discord-muted">
+              <th class="py-3.5 px-4">Spiel</th>
+              <th class="py-3.5 px-4">Plattform</th>
+              <th class="py-3.5 px-4">Genre</th>
+              <th class="py-3.5 px-4">Status</th>
+              <th class="py-3.5 px-4 text-center">Jahr</th>
+              <th class="py-3.5 px-4 text-right">Bewertung</th>
+            </tr>
+          </thead>
+          <tbody id="games-table-body" class="divide-y divide-discord-border/60 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Leerzustand -->
+    <div id="empty-state" class="hidden bg-discord-surface border border-discord-border rounded-2xl p-12 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-discord-card flex items-center justify-center text-discord-muted">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-white">Keine Spiele gefunden</h3>
+      <p class="text-sm text-discord-muted mt-1 max-w-md mx-auto">Passe deine Suchbegriffe oder Filter an, um Einträge aus deiner Datenbank anzuzeigen.</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-discord-border bg-discord-surface/40 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-discord-muted">
+      <p>GameVault • Client-seitige Google-Sheets-Datenbank für Gamer & Discord-Communitys.</p>
+      <button id="footer-reset-demo" class="hover:text-white transition-colors cursor-pointer underline">
+        Auf Beispieldaten zurücksetzen
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: Google Sheet verbinden -->
+  <div id="modal-sheet" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-discord-surface border border-discord-border rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-discord-border flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-discord-green/20 text-discord-green flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-white">Google Sheet verbinden</h2>
+        </div>
+        <button data-close="modal-sheet" class="p-1.5 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto">
+        <div>
+          <label for="sheet-url-input" class="block text-sm font-semibold text-white mb-1.5">
+            CSV-URL oder Google Sheet-ID
+          </label>
+          <input
+            id="sheet-url-input"
+            type="text"
+            placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
+            class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+          />
+          <p class="text-xs text-discord-muted mt-1.5">
+            Du kannst sowohl den veröffentlichten CSV-Link als auch die reine Sheet-ID (aus der Browser-URL) eingeben.
+          </p>
+        </div>
+
+        <!-- Anleitung -->
+        <div class="bg-discord-bg border border-discord-border rounded-xl p-4 space-y-2.5 text-sm">
+          <h3 class="font-semibold text-white flex items-center gap-2">
+            <svg class="w-4 h-4 text-discord-blurple" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            So veröffentlichst du dein Google Sheet:
+          </h3>
+          <ol class="list-decimal list-inside space-y-1.5 text-discord-text text-xs leading-relaxed">
+            <li>Öffne dein Google Sheet mit den Spalten: <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Titel</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Plattform</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Genre</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Status</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Bewertung</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Jahr</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Cover</code>, <code class="bg-discord-card px-1.5 py-0.5 rounded text-discord-yellow">Notizen</code>.</li>
+            <li>Klicke oben links auf <strong>Datei → Teilen → Im Web veröffentlichen</strong>.</li>
+            <li>Wähle dein Tabellenblatt und als Format <strong>Kommagetrennte Werte (.csv)</strong>.</li>
+            <li>Klicke auf <strong>Veröffentlichen</strong>, kopiere den Link und füge ihn oben ein.</li>
+          </ol>
+        </div>
+
+        <div id="sheet-error-box" class="hidden p-3 rounded-xl bg-discord-red/15 border border-discord-red/40 text-discord-red text-xs font-medium"></div>
+      </div>
+
+      <div class="px-6 py-4 bg-discord-bg/60 border-t border-discord-border flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-reset-demo-modal" class="px-3.5 py-2 rounded-xl text-sm font-medium text-discord-muted hover:text-white hover:bg-discord-hover transition-colors cursor-pointer">
+          Beispieldaten laden
+        </button>
+        <div class="flex items-center gap-2">
+          <button data-close="modal-sheet" class="px-4 py-2 rounded-xl text-sm font-medium bg-discord-card hover:bg-discord-hover text-white transition-colors cursor-pointer">
+            Abbrechen
+          </button>
+          <button id="btn-load-sheet" class="px-4 py-2 rounded-xl text-sm font-semibold bg-discord-blurple hover:bg-discord-blurpleHover text-white transition-colors cursor-pointer">
+            Daten laden
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Spiel-Details -->
+  <div id="modal-detail" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-discord-surface border border-discord-border rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="relative h-52 sm:h-64 bg-discord-bg shrink-0 overflow-hidden">
+        <img id="detail-cover" src="" alt="Cover" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-discord-surface via-discord-surface/40 to-transparent"></div>
+        <button data-close="modal-detail" class="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div class="absolute bottom-4 left-6 right-6 flex items-end justify-between gap-4">
+          <div class="min-w-0">
+            <div id="detail-status-badge" class="inline-flex mb-2"></div>
+            <h2 id="detail-title" class="game-title-fixed font-extrabold text-white drop-shadow-md truncate">Spieltitel</h2>
+          </div>
+          <div class="bg-discord-bg/90 border border-discord-border backdrop-blur-md px-3.5 py-2 rounded-xl text-center shrink-0">
+            <div id="detail-rating" class="game-rating-fixed font-extrabold text-discord-yellow leading-none">9.5</div>
+            <div class="game-meta-fixed uppercase tracking-wider text-discord-muted mt-0.5">/ 10</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto">
+        <!-- Metadaten-Grid -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-discord-bg border border-discord-border rounded-xl p-3">
+            <p class="game-meta-fixed uppercase tracking-wider text-discord-muted font-semibold">Plattform</p>
+            <p id="detail-platform" class="game-desc-fixed font-semibold text-white mt-0.5 truncate">-</p>
+          </div>
+          <div class="bg-discord-bg border border-discord-border rounded-xl p-3">
+            <p class="game-meta-fixed uppercase tracking-wider text-discord-muted font-semibold">Genre</p>
+            <p id="detail-genre" class="game-desc-fixed font-semibold text-white mt-0.5 truncate">-</p>
+          </div>
+          <div class="bg-discord-bg border border-discord-border rounded-xl p-3">
+            <p class="game-meta-fixed uppercase tracking-wider text-discord-muted font-semibold">Release-Jahr</p>
+            <p id="detail-year" class="game-desc-fixed font-semibold text-white mt-0.5">-</p>
+          </div>
+        </div>
+
+        <!-- Sterne-Darstellung -->
+        <div class="flex items-center gap-2 bg-discord-bg/60 border border-discord-border/60 rounded-xl px-4 py-3">
+          <span class="game-meta-fixed font-semibold text-discord-muted mr-1">Wertung:</span>
+          <div id="detail-stars" class="flex items-center gap-1 text-discord-yellow"></div>
+        </div>
+
+        <!-- Notizen -->
+        <div>
+          <h3 class="game-meta-fixed uppercase tracking-wider font-semibold text-discord-muted mb-2">Notizen & Fazit</h3>
+          <div class="bg-discord-bg border border-discord-border rounded-xl p-4 game-desc-fixed text-discord-text whitespace-pre-wrap" id="detail-notes">
+            Keine Notizen vorhanden.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Auf Discord teilen / Vorschau -->
+  <div id="modal-discord" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-discord-surface border border-discord-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-discord-border flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-discord-blurple/20 text-discord-blurple flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-white">Auf Discord teilen</h2>
+        </div>
+        <button data-close="modal-discord" class="p-1.5 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <p class="text-sm text-discord-text leading-relaxed">
+          Hoste diese Datei kostenlos (z. B. über <strong>GitHub Pages</strong> oder <strong>Netlify</strong>) und poste den Link in einem Discord-Kanal oder pinne ihn in deinem Gaming-Channel.
+        </p>
+
+        <!-- Discord Rich-Embed Vorschau -->
+        <div class="space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-discord-muted">Vorschau als Discord-Embed:</p>
+          <div class="bg-[#313338] border border-discord-border rounded-xl p-4">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-full bg-discord-blurple flex items-center justify-center text-white font-bold shrink-0">GV</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span class="font-semibold text-white text-sm">GameVault Bot</span>
+                  <span class="px-1.5 py-0.2 rounded bg-discord-blurple text-[10px] font-bold text-white uppercase">APP</span>
+                  <span class="text-xs text-discord-muted">Heute um 20:15</span>
+                </div>
+                <p class="text-sm text-discord-text mt-1">Schau dir meine aktuelle Videospiel-Datenbank an:</p>
+
+                <!-- Embed Box -->
+                <div class="mt-2 bg-[#2b2d31] border-l-4 border-discord-blurple rounded-r-lg p-3.5 max-w-sm">
+                  <div class="text-xs font-semibold text-discord-muted mb-1">GameVault • Google Sheets Live</div>
+                  <div class="text-sm font-bold text-discord-blue hover:underline cursor-pointer">Meine Videospiel-Sammlung</div>
+                  <p id="discord-embed-summary" class="text-xs text-discord-text mt-1.5 leading-relaxed">
+                    8 Spiele • 4 durchgespielt • Ø 9.1 / 10
+                  </p>
+                  <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                    <div>
+                      <div class="font-semibold text-white">Aktuell aktiv</div>
+                      <div id="discord-embed-playing" class="text-discord-muted">2 Spiele</div>
+                    </div>
+                    <div>
+                      <div class="font-semibold text-white">Datenquelle</div>
+                      <div class="text-discord-muted">Google Sheets CSV</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-copy-discord-text" class="w-full py-2.5 px-4 rounded-xl bg-discord-blurple hover:bg-discord-blurpleHover text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+          </svg>
+          Discord-Nachricht in Zwischenablage kopieren
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // Fallback-Beispieldaten (8 bekannte Spiele mit schicken Platzhalter-Covern)
+    // =========================================================================
+    const DEMO_GAMES = [
+      {
+        titel: "Elden Ring",
+        plattform: "PC",
+        genre: "Action-RPG",
+        status: "Durchgespielt",
+        bewertung: 10,
+        jahr: 2022,
+        cover: "https://placehold.co/600x340/1e1b4b/fbbf24?text=Elden+Ring",
+        notizen: "Absolutes Meisterwerk im Open-World-Design. Shadow of the Erdtree DLC ebenfalls komplett abgeschlossen."
+      },
+      {
+        titel: "Baldur's Gate 3",
+        plattform: "PC",
+        genre: "RPG",
+        status: "Spiele gerade",
+        bewertung: 9.8,
+        jahr: 2023,
+        cover: "https://placehold.co/600x340/3b0764/e9d5ff?text=Baldurs+Gate+3",
+        notizen: "Im 3. Akt mit einer Paladin/Barde-Kombo. Extrem starke Dialoge und Entscheidungsfreiheit."
+      },
+      {
+        titel: "The Legend of Zelda: Tears of the Kingdom",
+        plattform: "Switch",
+        genre: "Action-Adventure",
+        status: "Durchgespielt",
+        bewertung: 9.5,
+        jahr: 2023,
+        cover: "https://placehold.co/600x340/064e3b/6ee7b7?text=Zelda:+TotK",
+        notizen: "Die Bau-Mechaniken sind genial. Über 120 Stunden in Hyrule und im Untergrund verbracht."
+      },
+      {
+        titel: "Cyberpunk 2077",
+        plattform: "PC",
+        genre: "Action-RPG",
+        status: "Durchgespielt",
+        bewertung: 9.2,
+        jahr: 2020,
+        cover: "https://placehold.co/600x340/450a0a/facc15?text=Cyberpunk+2077",
+        notizen: "Nach Update 2.0 und Phantom Liberty eines der atmosphärischsten Sci-Fi-Spiele überhaupt."
+      },
+      {
+        titel: "God of War Ragnarök",
+        plattform: "PS5",
+        genre: "Action-Adventure",
+        status: "Durchgespielt",
+        bewertung: 9.0,
+        jahr: 2022,
+        cover: "https://placehold.co/600x340/172554/93c5fd?text=God+of+War+Ragnar%C3%B6k",
+        notizen: "Packende Story und wuchtiges Kampfsystem. Besonders die Nebenquests in Vanaheim haben überzeugt."
+      },
+      {
+        titel: "Hades II",
+        plattform: "PC",
+        genre: "Roguelike",
+        status: "Spiele gerade",
+        bewertung: 8.9,
+        jahr: 2024,
+        cover: "https://placehold.co/600x340/0f172a/34d399?text=Hades+II",
+        notizen: "Perfekt für schnelle Runden zwischendurch. Artstyle und Soundtrack sind wieder top."
+      },
+      {
+        titel: "Hollow Knight",
+        plattform: "Switch",
+        genre: "Metroidvania",
+        status: "Backlog",
+        bewertung: 8.5,
+        jahr: 2017,
+        cover: "https://placehold.co/600x340/18181b/e4e4e7?text=Hollow+Knight",
+        notizen: "Steht ganz oben auf der Liste vor Silksong. Toller Artstyle."
+      },
+      {
+        titel: "Starfield",
+        plattform: "Xbox Series X",
+        genre: "RPG",
+        status: "Abgebrochen",
+        bewertung: 6.2,
+        jahr: 2023,
+        cover: "https://placehold.co/600x340/1e293b/94a3b8?text=Starfield",
+        notizen: "Nach ca. 20 Stunden abgebrochen. Zu viele Ladebildschirme und leere Planeten."
+      }
+    ];
+
+    // App-Zustand
+    let allGames = [];
+    let filteredGames = [];
+    let currentView = 'grid'; // 'grid' | 'list'
+    let activeSheetUrl = localStorage.getItem('gamevault_sheet_url') || '';
+
+    // DOM-Elemente
+    const gridEl = document.getElementById('games-grid');
+    const tableWrapperEl = document.getElementById('games-table-wrapper');
+    const tableBodyEl = document.getElementById('games-table-body');
+    const emptyStateEl = document.getElementById('empty-state');
+    const searchInput = document.getElementById('search-input');
+    const filterPlatform = document.getElementById('filter-platform');
+    const filterStatus = document.getElementById('filter-status');
+    const filterGenre = document.getElementById('filter-genre');
+    const sortSelect = document.getElementById('sort-select');
+    const resultsCountEl = document.getElementById('results-count');
+    const btnResetFilters = document.getElementById('btn-reset-filters');
+    const dataSourceBadge = document.getElementById('data-source-badge');
+    const btnSync = document.getElementById('btn-sync');
+
+    // =========================================================================
+    // Hilfsfunktionen
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-discord-card border-discord-green/60 text-white',
+        error: 'bg-discord-card border-discord-red/60 text-white',
+        info: 'bg-discord-card border-discord-blurple/60 text-white'
+      };
+      const dotColors = {
+        success: 'bg-discord-green',
+        error: 'bg-discord-red',
+        info: 'bg-discord-blurple'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dotColors[type] || dotColors.info}"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getStatusStyle(status) {
+      const s = (status || '').toLowerCase();
+      if (s.includes('durchgespielt') || s.includes('beendet') || s.includes('fertig')) {
+        return { bg: 'bg-discord-green/20', text: 'text-discord-green', border: 'border-discord-green/30', dot: 'bg-discord-green' };
+      }
+      if (s.includes('spiele') || s.includes('aktiv') || s.includes('playing')) {
+        return { bg: 'bg-discord-blue/20', text: 'text-discord-blue', border: 'border-discord-blue/30', dot: 'bg-discord-blue' };
+      }
+      if (s.includes('abgebrochen') || s.includes('dropped')) {
+        return { bg: 'bg-discord-red/20', text: 'text-discord-red', border: 'border-discord-red/30', dot: 'bg-discord-red' };
+      }
+      return { bg: 'bg-discord-yellow/20', text: 'text-discord-yellow', border: 'border-discord-yellow/30', dot: 'bg-discord-yellow' };
+    }
+
+    function getRatingColorClass(rating) {
+      if (rating >= 9) return 'text-discord-green';
+      if (rating >= 7.5) return 'text-discord-yellow';
+      if (rating >= 5) return 'text-orange-400';
+      return 'text-discord-red';
+    }
+
+    function getFallbackCover(title) {
+      const encoded = encodeURIComponent(title || 'Game');
+      return `https://placehold.co/600x340/2b2d31/dbdee1?text=${encoded}`;
+    }
+
+    function normalizeSheetUrl(input) {
+      const trimmed = (input || '').trim();
+      if (!trimmed) return '';
+      // Falls bereits eine CSV-URL
+      if (trimmed.includes('output=csv') || trimmed.includes('format=csv')) {
+        return trimmed;
+      }
+      // Falls nur eine Google Sheet ID (keine URL)
+      if (!trimmed.startsWith('http')) {
+        return `https://docs.google.com/spreadsheets/d/${trimmed}/gviz/tq?tqx=out:csv`;
+      }
+      // Falls normale Google Sheet URL -> ID extrahieren
+      const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (match && match[1]) {
+        return `https://docs.google.com/spreadsheets/d/${match[1]}/gviz/tq?tqx=out:csv`;
+      }
+      return trimmed;
+    }
+
+    // =========================================================================
+    // CSV-Parser (robust gegen Anführungszeichen, Kommas & Zeilenumbrüche)
+    // =========================================================================
+    function parseCSV(text) {
+      const rows = [];
+      let currentRow = [];
+      let currentField = '';
+      let insideQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+          if (insideQuotes && nextChar === '"') {
+            currentField += '"';
+            i++;
+          } else {
+            insideQuotes = !insideQuotes;
+          }
+        } else if (char === ',' && !insideQuotes) {
+          currentRow.push(currentField.trim());
+          currentField = '';
+        } else if ((char === '\r' || char === '\n') && !insideQuotes) {
+          if (char === '\r' && nextChar === '\n') i++;
+          currentRow.push(currentField.trim());
+          if (currentRow.some(cell => cell !== '')) {
+            rows.push(currentRow);
+          }
+          currentRow = [];
+          currentField = '';
+        } else {
+          currentField += char;
+        }
+      }
+      if (currentField !== '' || currentRow.length > 0) {
+        currentRow.push(currentField.trim());
+        if (currentRow.some(cell => cell !== '')) {
+          rows.push(currentRow);
+        }
+      }
+
+      if (rows.length < 2) {
+        throw new Error('Die CSV-Datei enthält keine gültigen Datenzeilen.');
+      }
+
+      const headers = rows[0].map(h => h.toLowerCase().trim());
+
+      const findIndex = (aliases) => headers.findIndex(h => aliases.some(a => h.includes(a)));
+
+      const idxTitle = findIndex(['titel', 'title', 'name', 'spiel', 'game']);
+      const idxPlatform = findIndex(['plattform', 'platform', 'system', 'konsole']);
+      const idxGenre = findIndex(['genre', 'kategorie']);
+      const idxStatus = findIndex(['status', 'fortschritt', 'zustand']);
+      const idxRating = findIndex(['bewertung', 'rating', 'wertung', 'score', 'punkte']);
+      const idxYear = findIndex(['jahr', 'year', 'release']);
+      const idxCover = findIndex(['cover', 'bild', 'image', 'url', 'poster']);
+      const idxNotes = findIndex(['notizen', 'notes', 'kommentar', 'fazit', 'beschreibung']);
+
+      if (idxTitle === -1) {
+        throw new Error('Spalte "Titel" (oder "Name") wurde im Google Sheet nicht gefunden.');
+      }
+
+      return rows.slice(1).map(row => {
+        const rawRating = idxRating >= 0 ? (row[idxRating] || '').replace(',', '.') : '0';
+        const parsedRating = parseFloat(rawRating);
+        const rawYear = idxYear >= 0 ? parseInt(row[idxYear], 10) : null;
+        const title = row[idxTitle] || 'Unbenanntes Spiel';
+
+        return {
+          titel: title,
+          plattform: idxPlatform >= 0 && row[idxPlatform] ? row[idxPlatform] : 'Unbekannt',
+          genre: idxGenre >= 0 && row[idxGenre] ? row[idxGenre] : 'Sonstiges',
+          status: idxStatus >= 0 && row[idxStatus] ? row[idxStatus] : 'Backlog',
+          bewertung: !isNaN(parsedRating) ? Math.min(10, Math.max(0, parsedRating)) : 0,
+          jahr: !isNaN(rawYear) ? rawYear : '',
+          cover: idxCover >= 0 && row[idxCover] ? row[idxCover] : getFallbackCover(title),
+          notizen: idxNotes >= 0 && row[idxNotes] ? row[idxNotes] : ''
+        };
+      });
+    }
+
+    // =========================================================================
+    // Daten laden (Google Sheet oder Fallback)
+    // =========================================================================
+    async function loadFromGoogleSheet(rawUrl, silent = false) {
+      const csvUrl = normalizeSheetUrl(rawUrl);
+      const errBox = document.getElementById('sheet-error-box');
+      const syncIcon = document.getElementById('sync-icon');
+
+      if (!csvUrl) {
+        errBox.textContent = 'Bitte gib eine gültige Google-Sheet-URL oder Sheet-ID ein.';
+        errBox.classList.remove('hidden');
+        return false;
+      }
+
+      errBox.classList.add('hidden');
+      syncIcon.classList.add('animate-spin');
+
+      try {
+        const response = await fetch(csvUrl, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`Fehler beim Abrufen (${response.status}). Stelle sicher, dass das Sheet öffentlich als CSV freigegeben ist.`);
+        }
+        const csvText = await response.text();
+        const parsedGames = parseCSV(csvText);
+
+        allGames = parsedGames;
+        activeSheetUrl = rawUrl;
+        localStorage.setItem('gamevault_sheet_url', rawUrl);
+
+        updateSourceBadge(true);
+        populateFilters();
+        applyFiltersAndRender();
+        if (!silent) {
+          showToast(`${parsedGames.length} Spiele erfolgreich aus Google Sheet geladen!`, 'success');
+        }
+        return true;
+      } catch (err) {
+        errBox.textContent = err.message || 'Unbekannter Fehler beim Laden des Google Sheets.';
+        errBox.classList.remove('hidden');
+        if (!silent) {
+          showToast('Fehler beim Laden des Google Sheets.', 'error');
+        }
+        return false;
+      } finally {
+        syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function loadDemoData(showNotification = true) {
+      allGames = [...DEMO_GAMES];
+      activeSheetUrl = '';
+      localStorage.removeItem('gamevault_sheet_url');
+      document.getElementById('sheet-url-input').value = '';
+      updateSourceBadge(false);
+      populateFilters();
+      applyFiltersAndRender();
+      if (showNotification) {
+        showToast('Beispieldaten wurden geladen.', 'info');
+      }
+    }
+
+    function updateSourceBadge(isLive) {
+      if (isLive) {
+        dataSourceBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-discord-green"></span> Google Sheet Live`;
+        btnSync.classList.remove('hidden');
+      } else {
+        dataSourceBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-discord-yellow"></span> Beispieldaten`;
+        btnSync.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // Statistiken & Filter-Dropdowns aktualisieren
+    // =========================================================================
+    function updateStats() {
+      const total = allGames.length;
+      const completed = allGames.filter(g => g.status.toLowerCase().includes('durchgespielt')).length;
+      const playing = allGames.filter(g => g.status.toLowerCase().includes('spiele')).length;
+      const ratedGames = allGames.filter(g => g.bewertung > 0);
+      const avg = ratedGames.length > 0
+        ? (ratedGames.reduce((sum, g) => sum + g.bewertung, 0) / ratedGames.length)
+        : 0;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-completed').textContent = completed;
+      document.getElementById('stat-playing').textContent = playing;
+      document.getElementById('stat-avg').textContent = avg.toFixed(1);
+
+      // Discord Embed Vorschau synchronisieren
+      document.getElementById('discord-embed-summary').textContent =
+        `${total} Spiele • ${completed} durchgespielt • Ø ${avg.toFixed(1)} / 10`;
+      document.getElementById('discord-embed-playing').textContent =
+        `${playing} ${playing === 1 ? 'Spiel' : 'Spiele'}`;
+    }
+
+    function populateFilters() {
+      const fillSelect = (selectEl, defaultLabel, values) => {
+        const current = selectEl.value;
+        const unique = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+        selectEl.innerHTML = `<option value="">${defaultLabel}</option>` +
+          unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        if (unique.includes(current)) {
+          selectEl.value = current;
+        }
+      };
+
+      fillSelect(filterPlatform, 'Alle Plattformen', allGames.map(g => g.plattform));
+      fillSelect(filterStatus, 'Alle Status', allGames.map(g => g.status));
+      fillSelect(filterGenre, 'Alle Genres', allGames.map(g => g.genre));
+    }
+
+    // =========================================================================
+    // Filtern, Sortieren & Rendern
+    // =========================================================================
+    function applyFiltersAndRender() {
+      const query = searchInput.value.toLowerCase().trim();
+      const platform = filterPlatform.value;
+      const status = filterStatus.value;
+      const genre = filterGenre.value;
+      const sortBy = sortSelect.value;
+
+      const hasFilters = query || platform || status || genre;
+      btnResetFilters.classList.toggle('hidden', !hasFilters);
+
+      filteredGames = allGames.filter(g => {
+        const matchQuery = !query ||
+          g.titel.toLowerCase().includes(query) ||
+          g.genre.toLowerCase().includes(query) ||
+          g.notizen.toLowerCase().includes(query) ||
+          g.plattform.toLowerCase().includes(query);
+        const matchPlatform = !platform || g.plattform === platform;
+        const matchStatus = !status || g.status === status;
+        const matchGenre = !genre || g.genre === genre;
+        return matchQuery && matchPlatform && matchStatus && matchGenre;
+      });
+
+      filteredGames.sort((a, b) => {
+        if (sortBy === 'title-asc') return a.titel.localeCompare(b.titel, 'de');
+        if (sortBy === 'year-desc') return (Number(b.jahr) || 0) - (Number(a.jahr) || 0);
+        return (b.bewertung || 0) - (a.bewertung || 0); // rating-desc
+      });
+
+      resultsCountEl.textContent = `${filteredGames.length} ${filteredGames.length === 1 ? 'Spiel' : 'Spiele'} angezeigt`;
+      updateStats();
+      renderView();
+    }
+
+    function renderView() {
+      if (filteredGames.length === 0) {
+        gridEl.classList.add('hidden');
+        tableWrapperEl.classList.add('hidden');
+        emptyStateEl.classList.remove('hidden');
+        return;
+      }
+      emptyStateEl.classList.add('hidden');
+
+      if (currentView === 'grid') {
+        gridEl.classList.remove('hidden');
+        tableWrapperEl.classList.add('hidden');
+        renderGrid();
+      } else {
+        gridEl.classList.add('hidden');
+        tableWrapperEl.classList.remove('hidden');
+        renderTable();
+      }
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = filteredGames.map((game, idx) => {
+        const st = getStatusStyle(game.status);
+        const ratingCls = getRatingColorClass(game.bewertung);
+        const fallback = getFallbackCover(game.titel);
+        return `
+          <article data-index="${idx}" class="game-card group bg-discord-surface border border-discord-border hover:border-discord-blurple rounded-2xl overflow-hidden flex flex-col cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30">
+            <div class="relative aspect-video bg-discord-bg overflow-hidden shrink-0">
+              <img
+                src="${escapeHtml(game.cover)}"
+                alt="${escapeHtml(game.titel)}"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='${fallback}';"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+              <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-discord-bg/90 border border-discord-border backdrop-blur-md game-rating-fixed font-extrabold ${ratingCls}">
+                ${game.bewertung > 0 ? game.bewertung.toFixed(1) : '–'}
+              </div>
+              <div class="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full game-meta-fixed font-semibold border backdrop-blur-md ${st.bg} ${st.text} ${st.border}">
+                <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+                ${escapeHtml(game.status)}
+              </div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col min-h-[144px]">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="game-title-fixed font-bold text-white line-clamp-1 group-hover:text-discord-blurple transition-colors">${escapeHtml(game.titel)}</h3>
+                ${game.jahr ? `<span class="game-meta-fixed font-medium text-discord-muted shrink-0 mt-0.5">${escapeHtml(game.jahr)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2 mt-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md bg-discord-bg border border-discord-border game-meta-fixed font-medium text-discord-text">${escapeHtml(game.plattform)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-discord-bg border border-discord-border game-meta-fixed font-medium text-discord-muted">${escapeHtml(game.genre)}</span>
+              </div>
+              <p class="game-desc-fixed text-discord-muted mt-3 line-clamp-2 min-h-[38px]">${game.notizen ? escapeHtml(game.notizen) : '&nbsp;'}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.game-card').forEach(card => {
+        card.addEventListener('click', () => openDetailModal(filteredGames[Number(card.dataset.index)]));
+      });
+    }
+
+    function renderTable() {
+      tableBodyEl.innerHTML = filteredGames.map((game, idx) => {
+        const st = getStatusStyle(game.status);
+        const ratingCls = getRatingColorClass(game.bewertung);
+        const fallback = getFallbackCover(game.titel);
+        return `
+          <tr data-index="${idx}" class="game-row hover:bg-discord-hover/60 transition-colors cursor-pointer">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-3">
+                <img src="${escapeHtml(game.cover)}" onerror="this.onerror=null;this.src='${fallback}';" alt="" class="w-12 h-7 rounded-md object-cover bg-discord-bg shrink-0" />
+                <span class="game-title-fixed font-semibold text-white truncate max-w-[200px] sm:max-w-xs">${escapeHtml(game.titel)}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 game-desc-fixed text-discord-text whitespace-nowrap">${escapeHtml(game.plattform)}</td>
+            <td class="py-3 px-4 game-desc-fixed text-discord-muted whitespace-nowrap">${escapeHtml(game.genre)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full game-meta-fixed font-semibold border ${st.bg} ${st.text} ${st.border}">
+                <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+                ${escapeHtml(game.status)}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-center game-desc-fixed text-discord-muted whitespace-nowrap">${game.jahr || '–'}</td>
+            <td class="py-3 px-4 text-right game-rating-fixed font-extrabold ${ratingCls} whitespace-nowrap">
+              ${game.bewertung > 0 ? game.bewertung.toFixed(1) : '–'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.game-row').forEach(row => {
+        row.addEventListener('click', () => openDetailModal(filteredGames[Number(row.dataset.index)]));
+      });
+    }
+
+    // =========================================================================
+    // Modals
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openDetailModal(game) {
+      if (!game) return;
+      const st = getStatusStyle(game.status);
+      const img = document.getElementById('detail-cover');
+      img.src = game.cover;
+      img.onerror = () => { img.onerror = null; img.src = getFallbackCover(game.titel); };
+
+      document.getElementById('detail-title').textContent = game.titel;
+      document.getElementById('detail-platform').textContent = game.plattform || '–';
+      document.getElementById('detail-genre').textContent = game.genre || '–';
+      document.getElementById('detail-year').textContent = game.jahr || '–';
+      document.getElementById('detail-rating').textContent = game.bewertung > 0 ? game.bewertung.toFixed(1) : '–';
+      document.getElementById('detail-notes').textContent = game.notizen || 'Keine Notizen hinterlegt.';
+
+      document.getElementById('detail-status-badge').innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full game-meta-fixed font-semibold border backdrop-blur-md ${st.bg} ${st.text} ${st.border}">
+          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+          ${escapeHtml(game.status)}
+        </span>
+      `;
+
+      // 5-Sterne-Skala aus 10er-Wertung
+      const starScore = Math.round((game.bewertung / 2) * 2) / 2;
+      const starsEl = document.getElementById('detail-stars');
+      starsEl.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const filled = i <= Math.floor(starScore);
+        starsEl.innerHTML += `
+          <svg class="w-5 h-5 ${filled ? 'text-discord-yellow' : 'text-discord-border'}" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+          </svg>
+        `;
+      }
+      starsEl.innerHTML += `<span class="ml-2 game-meta-fixed font-semibold text-white">${game.bewertung > 0 ? game.bewertung.toFixed(1) + ' von 10' : 'Unbewertet'}</span>`;
+
+      openModal('modal-detail');
+    }
+
+    // =========================================================================
+    // Event-Listener
+    // =========================================================================
+    searchInput.addEventListener('input', applyFiltersAndRender);
+    filterPlatform.addEventListener('change', applyFiltersAndRender);
+    filterStatus.addEventListener('change', applyFiltersAndRender);
+    filterGenre.addEventListener('change', applyFiltersAndRender);
+    sortSelect.addEventListener('change', applyFiltersAndRender);
+
+    btnResetFilters.addEventListener('click', () => {
+      searchInput.value = '';
+      filterPlatform.value = '';
+      filterStatus.value = '';
+      filterGenre.value = '';
+      applyFiltersAndRender();
+    });
+
+    // Ansicht umschalten
+    const viewGridBtn = document.getElementById('view-grid-btn');
+    const viewListBtn = document.getElementById('view-list-btn');
+    viewGridBtn.addEventListener('click', () => {
+      currentView = 'grid';
+      viewGridBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-card text-white shadow-sm transition-all cursor-pointer';
+      viewListBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-discord-muted hover:text-white transition-all cursor-pointer';
+      renderView();
+    });
+    viewListBtn.addEventListener('click', () => {
+      currentView = 'list';
+      viewListBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-card text-white shadow-sm transition-all cursor-pointer';
+      viewGridBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-discord-muted hover:text-white transition-all cursor-pointer';
+      renderView();
+    });
+
+    // Modal-Steuerung
+    document.getElementById('btn-open-sheet').addEventListener('click', () => {
+      document.getElementById('sheet-url-input').value = activeSheetUrl;
+      document.getElementById('sheet-error-box').classList.add('hidden');
+      openModal('modal-sheet');
+    });
+    document.getElementById('btn-open-discord').addEventListener('click', () => openModal('modal-discord'));
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    // Klick auf Hintergrund schließt Modal
+    ['modal-sheet', 'modal-detail', 'modal-discord'].forEach(id => {
+      const modal = document.getElementById(id);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal(id);
+      });
+    });
+
+    // ESC schließt Modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['modal-sheet', 'modal-detail', 'modal-discord'].forEach(closeModal);
+      }
+    });
+
+    // Google Sheet laden & Sync
+    document.getElementById('btn-load-sheet').addEventListener('click', async () => {
+      const url = document.getElementById('sheet-url-input').value;
+      const ok = await loadFromGoogleSheet(url);
+      if (ok) closeModal('modal-sheet');
+    });
+
+    btnSync.addEventListener('click', () => {
+      if (activeSheetUrl) loadFromGoogleSheet(activeSheetUrl);
+    });
+
+    // Reset auf Beispieldaten
+    document.getElementById('btn-reset-demo-modal').addEventListener('click', () => {
+      loadDemoData(true);
+      closeModal('modal-sheet');
+    });
+    document.getElementById('footer-reset-demo').addEventListener('click', () => loadDemoData(true));
+
+    // Discord-Text kopieren (mit execCommand für iFrame-Kompatibilität)
+    document.getElementById('btn-copy-discord-text').addEventListener('click', () => {
+      const total = allGames.length;
+      const completed = allGames.filter(g => g.status.toLowerCase().includes('durchgespielt')).length;
+      const avg = document.getElementById('stat-avg').textContent;
+      const shareText = `🎮 **Meine Videospiel-Datenbank (GameVault)**\n📊 ${total} Spiele | ✅ ${completed} durchgespielt | ⭐ Ø ${avg}/10\n🔗 ${window.location.href}`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = shareText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Discord-Nachricht in die Zwischenablage kopiert!', 'success');
+      } catch (err) {
+        showToast('Konnte nicht automatisch kopiert werden.', 'error');
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Initialisierung
+    window.addEventListener('DOMContentLoaded', () => {
+      if (activeSheetUrl) {
+        loadFromGoogleSheet(activeSheetUrl, true).then(ok => {
+          if (!ok) loadDemoData(false);
+        });
+      } else {
+        loadDemoData(false);
+      }
+    });
+  </script>
+</body>
+</html>
