@@ -82,6 +82,23 @@
       font-size: 13px !important;
       line-height: 16px !important;
     }
+    .game-cover-fit {
+      width: 100%;
+      height: 100%;
+      object-fit: contain !important;
+      object-position: center;
+      background-color: #1e1f22;
+    }
+    .psn-platinum-badge {
+      background: linear-gradient(135deg, rgba(169, 212, 245, 0.24), rgba(110, 146, 184, 0.22));
+      color: #c8e5ff;
+      border-color: rgba(169, 212, 245, 0.55);
+      box-shadow: 0 0 12px rgba(130, 185, 235, 0.18);
+    }
+    .psn-platinum-dot {
+      background: linear-gradient(135deg, #e3f2ff, #7fa9d1);
+      box-shadow: 0 0 6px rgba(185, 224, 255, 0.85);
+    }
   </style>
 </head>
 <body class="bg-discord-bg text-discord-text font-sans min-h-screen flex flex-col antialiased selection:bg-discord-blurple selection:text-white">
@@ -197,6 +214,23 @@
             <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
           </svg>
         </div>
+      </div>
+
+      <!-- Platin / 100% -->
+      <div class="bg-discord-surface border border-discord-border rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-sky-300/60 transition-colors col-span-2 lg:col-span-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl psn-platinum-badge border flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm font-medium text-discord-muted">Platin / 100%-Abschlüsse</p>
+            <p class="text-xs text-slate-400">PSN-Platin-Kategorie für komplettierte Spiele</p>
+          </div>
+        </div>
+        <p id="stat-platinum" class="text-2xl sm:text-3xl font-extrabold text-[#c8e5ff]">0</p>
       </div>
     </section>
 
@@ -380,8 +414,8 @@
   <!-- MODAL 2: Spiel-Details -->
   <div id="modal-detail" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
     <div class="bg-discord-surface border border-discord-border rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
-      <div class="relative h-52 sm:h-64 bg-discord-bg shrink-0 overflow-hidden">
-        <img id="detail-cover" src="" alt="Cover" class="w-full h-full object-cover" />
+      <div class="relative h-60 sm:h-72 bg-discord-bg shrink-0 overflow-hidden p-3">
+        <img id="detail-cover" src="" alt="Cover" class="game-cover-fit rounded-xl" />
         <div class="absolute inset-0 bg-gradient-to-t from-discord-surface via-discord-surface/40 to-transparent"></div>
         <button data-close="modal-detail" class="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -586,6 +620,16 @@
         jahr: 2023,
         cover: "https://placehold.co/600x340/1e293b/94a3b8?text=Starfield",
         notizen: "Nach ca. 20 Stunden abgebrochen. Zu viele Ladebildschirme und leere Planeten."
+      },
+      {
+        titel: "Bloodborne",
+        plattform: "PS5",
+        genre: "Action-RPG",
+        status: "Platin",
+        bewertung: 9.7,
+        jahr: 2015,
+        cover: "https://placehold.co/600x340/0f172a/c8e5ff?text=Bloodborne",
+        notizen: "Platin-Trophäe geholt – inklusive Kelch-Verliese."
       }
     ];
 
@@ -647,18 +691,56 @@
         .replace(/'/g, '&#039;');
     }
 
+    function isPlatinumStatus(status) {
+      const s = (status || '').toLowerCase();
+      return s.includes('platin') || s.includes('platinum') || s.includes('100%') || s.includes('100 %');
+    }
+
+    function isCompletedStatus(status) {
+      const s = (status || '').toLowerCase();
+      return isPlatinumStatus(s) || s.includes('durchgespielt') || s.includes('beendet') || s.includes('fertig');
+    }
+
+    function renderStatusBadge(status, extraClasses = '') {
+      const st = getStatusStyle(status);
+      const label = escapeHtml(status);
+      if (st.isPlatinum) {
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full game-meta-fixed font-semibold border backdrop-blur-md psn-platinum-badge ${extraClasses}">
+            <span class="w-2 h-2 rounded-full psn-platinum-dot"></span>
+            ${label}
+          </span>
+        `;
+      }
+      return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full game-meta-fixed font-semibold border backdrop-blur-md ${st.bg} ${st.text} ${st.border} ${extraClasses}">
+          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+          ${label}
+        </span>
+      `;
+    }
+
     function getStatusStyle(status) {
       const s = (status || '').toLowerCase();
+      if (isPlatinumStatus(s)) {
+        return {
+          bg: 'psn-platinum-badge',
+          text: 'text-[#c8e5ff]',
+          border: 'border-sky-300/50',
+          dot: 'psn-platinum-dot',
+          isPlatinum: true
+        };
+      }
       if (s.includes('durchgespielt') || s.includes('beendet') || s.includes('fertig')) {
-        return { bg: 'bg-discord-green/20', text: 'text-discord-green', border: 'border-discord-green/30', dot: 'bg-discord-green' };
+        return { bg: 'bg-discord-green/20', text: 'text-discord-green', border: 'border-discord-green/30', dot: 'bg-discord-green', isPlatinum: false };
       }
       if (s.includes('spiele') || s.includes('aktiv') || s.includes('playing')) {
-        return { bg: 'bg-discord-blue/20', text: 'text-discord-blue', border: 'border-discord-blue/30', dot: 'bg-discord-blue' };
+        return { bg: 'bg-discord-blue/20', text: 'text-discord-blue', border: 'border-discord-blue/30', dot: 'bg-discord-blue', isPlatinum: false };
       }
       if (s.includes('abgebrochen') || s.includes('dropped')) {
-        return { bg: 'bg-discord-red/20', text: 'text-discord-red', border: 'border-discord-red/30', dot: 'bg-discord-red' };
+        return { bg: 'bg-discord-red/20', text: 'text-discord-red', border: 'border-discord-red/30', dot: 'bg-discord-red', isPlatinum: false };
       }
-      return { bg: 'bg-discord-yellow/20', text: 'text-discord-yellow', border: 'border-discord-yellow/30', dot: 'bg-discord-yellow' };
+      return { bg: 'bg-discord-yellow/20', text: 'text-discord-yellow', border: 'border-discord-yellow/30', dot: 'bg-discord-yellow', isPlatinum: false };
     }
 
     function getRatingColorClass(rating) {
@@ -850,7 +932,8 @@
     // =========================================================================
     function updateStats() {
       const total = allGames.length;
-      const completed = allGames.filter(g => g.status.toLowerCase().includes('durchgespielt')).length;
+      const platinum = allGames.filter(g => isPlatinumStatus(g.status)).length;
+      const completed = allGames.filter(g => isCompletedStatus(g.status)).length;
       const playing = allGames.filter(g => g.status.toLowerCase().includes('spiele')).length;
       const ratedGames = allGames.filter(g => g.bewertung > 0);
       const avg = ratedGames.length > 0
@@ -861,10 +944,11 @@
       document.getElementById('stat-completed').textContent = completed;
       document.getElementById('stat-playing').textContent = playing;
       document.getElementById('stat-avg').textContent = avg.toFixed(1);
+      document.getElementById('stat-platinum').textContent = platinum;
 
       // Discord Embed Vorschau synchronisieren
       document.getElementById('discord-embed-summary').textContent =
-        `${total} Spiele • ${completed} durchgespielt • Ø ${avg.toFixed(1)} / 10`;
+        `${total} Spiele • ${completed} durchgespielt • 🏆 ${platinum} Platin • Ø ${avg.toFixed(1)} / 10`;
       document.getElementById('discord-embed-playing').textContent =
         `${playing} ${playing === 1 ? 'Spiel' : 'Spiele'}`;
     }
@@ -948,20 +1032,19 @@
         const fallback = getFallbackCover(game.titel);
         return `
           <article data-index="${idx}" class="game-card group bg-discord-surface border border-discord-border hover:border-discord-blurple rounded-2xl overflow-hidden flex flex-col cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30">
-            <div class="relative aspect-video bg-discord-bg overflow-hidden shrink-0">
+            <div class="relative aspect-[3/4] bg-discord-bg overflow-hidden shrink-0 p-3">
               <img
                 src="${escapeHtml(game.cover)}"
                 alt="${escapeHtml(game.titel)}"
                 loading="lazy"
                 onerror="this.onerror=null;this.src='${fallback}';"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                class="game-cover-fit rounded-lg group-hover:scale-[1.03] transition-transform duration-300"
               />
               <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-discord-bg/90 border border-discord-border backdrop-blur-md game-rating-fixed font-extrabold ${ratingCls}">
                 ${game.bewertung > 0 ? game.bewertung.toFixed(1) : '–'}
               </div>
-              <div class="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full game-meta-fixed font-semibold border backdrop-blur-md ${st.bg} ${st.text} ${st.border}">
-                <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
-                ${escapeHtml(game.status)}
+              <div class="absolute bottom-2.5 left-2.5">
+                ${renderStatusBadge(game.status)}
               </div>
             </div>
             <div class="p-4 flex-1 flex flex-col min-h-[144px]">
@@ -993,17 +1076,14 @@
           <tr data-index="${idx}" class="game-row hover:bg-discord-hover/60 transition-colors cursor-pointer">
             <td class="py-3 px-4">
               <div class="flex items-center gap-3">
-                <img src="${escapeHtml(game.cover)}" onerror="this.onerror=null;this.src='${fallback}';" alt="" class="w-12 h-7 rounded-md object-cover bg-discord-bg shrink-0" />
+                <img src="${escapeHtml(game.cover)}" onerror="this.onerror=null;this.src='${fallback}';" alt="" class="w-10 h-12 rounded-md game-cover-fit p-0.5 border border-discord-border/60 shrink-0" />
                 <span class="game-title-fixed font-semibold text-white truncate max-w-[200px] sm:max-w-xs">${escapeHtml(game.titel)}</span>
               </div>
             </td>
             <td class="py-3 px-4 game-desc-fixed text-discord-text whitespace-nowrap">${escapeHtml(game.plattform)}</td>
             <td class="py-3 px-4 game-desc-fixed text-discord-muted whitespace-nowrap">${escapeHtml(game.genre)}</td>
             <td class="py-3 px-4 whitespace-nowrap">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full game-meta-fixed font-semibold border ${st.bg} ${st.text} ${st.border}">
-                <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
-                ${escapeHtml(game.status)}
-              </span>
+              ${renderStatusBadge(game.status, 'py-0.5')}
             </td>
             <td class="py-3 px-4 text-center game-desc-fixed text-discord-muted whitespace-nowrap">${game.jahr || '–'}</td>
             <td class="py-3 px-4 text-right game-rating-fixed font-extrabold ${ratingCls} whitespace-nowrap">
@@ -1047,12 +1127,7 @@
       document.getElementById('detail-rating').textContent = game.bewertung > 0 ? game.bewertung.toFixed(1) : '–';
       document.getElementById('detail-notes').textContent = game.notizen || 'Keine Notizen hinterlegt.';
 
-      document.getElementById('detail-status-badge').innerHTML = `
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full game-meta-fixed font-semibold border backdrop-blur-md ${st.bg} ${st.text} ${st.border}">
-          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
-          ${escapeHtml(game.status)}
-        </span>
-      `;
+      document.getElementById('detail-status-badge').innerHTML = renderStatusBadge(game.status, 'px-3 py-1');
 
       // 5-Sterne-Skala aus 10er-Wertung
       const starScore = Math.round((game.bewertung / 2) * 2) / 2;
@@ -1152,9 +1227,10 @@
     // Discord-Text kopieren (mit execCommand für iFrame-Kompatibilität)
     document.getElementById('btn-copy-discord-text').addEventListener('click', () => {
       const total = allGames.length;
-      const completed = allGames.filter(g => g.status.toLowerCase().includes('durchgespielt')).length;
+      const completed = allGames.filter(g => isCompletedStatus(g.status)).length;
+      const platinum = allGames.filter(g => isPlatinumStatus(g.status)).length;
       const avg = document.getElementById('stat-avg').textContent;
-      const shareText = `🎮 **Meine Videospiel-Datenbank (GameVault)**\n📊 ${total} Spiele | ✅ ${completed} durchgespielt | ⭐ Ø ${avg}/10\n🔗 ${window.location.href}`;
+      const shareText = `🎮 **Meine Videospiel-Datenbank (GameVault)**\n📊 ${total} Spiele | ✅ ${completed} durchgespielt | 🏆 ${platinum} Platin | ⭐ Ø ${avg}/10\n🔗 ${window.location.href}`;
 
       const textarea = document.createElement('textarea');
       textarea.value = shareText;
