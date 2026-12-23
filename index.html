@@ -131,6 +131,15 @@
 
       <!-- Aktionsbuttons -->
       <div class="flex items-center gap-2 shrink-0">
+        <!-- Neues Spiel hinzufügen Button -->
+        <button id="btn-open-add" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-discord-green hover:bg-emerald-600 text-sm font-semibold text-white shadow-md shadow-discord-green/20 transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span class="hidden sm:inline">Neues Spiel</span>
+          <span class="sm:hidden">Neu</span>
+        </button>
+
         <button id="btn-sync" title="Google Sheet neu laden" class="hidden p-2.5 rounded-xl bg-discord-surface hover:bg-discord-hover border border-discord-border text-discord-text transition-colors cursor-pointer">
           <svg id="sync-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
@@ -237,7 +246,7 @@
     <!-- Filter-, Such- und Sortierleiste -->
     <section class="bg-discord-surface border border-discord-border rounded-2xl p-4 space-y-3">
       <div class="flex flex-col lg:flex-row gap-3">
-        <!-- Echtzeit-Suche -->
+        <!-- Echtzeit-Suche mit Löschen-Button -->
         <div class="relative flex-1">
           <svg class="w-4 h-4 text-discord-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -245,9 +254,17 @@
           <input
             id="search-input"
             type="text"
-            placeholder="Suche nach Titel, Genre oder Notizen..."
-            class="w-full pl-10 pr-4 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple focus:ring-1 focus:ring-discord-blurple transition-colors"
+            placeholder="Suche nach Titel, Genre, Plattform, Status, Jahr oder Notizen..."
+            class="w-full pl-10 pr-10 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple focus:ring-1 focus:ring-discord-blurple transition-colors"
           />
+          <button
+            id="btn-clear-search"
+            type="button"
+            title="Suche leeren"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-discord-card hover:bg-discord-hover text-discord-muted hover:text-white flex items-center justify-center text-sm leading-none transition-colors cursor-pointer"
+          >
+            &times;
+          </button>
         </div>
 
         <!-- Dropdowns -->
@@ -462,6 +479,17 @@
             Keine Notizen vorhanden.
           </div>
         </div>
+
+        <!-- Löschen-Button nur für selbst erstellte Einträge -->
+        <div id="detail-custom-actions" class="hidden pt-2 border-t border-discord-border/60 flex items-center justify-between gap-3">
+          <span class="game-meta-fixed text-discord-muted">Eigener Eintrag (lokal gespeichert)</span>
+          <button id="btn-delete-custom" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-discord-red/15 hover:bg-discord-red/25 border border-discord-red/40 text-discord-red text-xs font-semibold transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+            Eintrag löschen
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -535,10 +563,158 @@
     </div>
   </div>
 
+  <!-- MODAL 4: Neues Spiel erstellen -->
+  <div id="modal-add" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-discord-surface border border-discord-border rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-discord-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-discord-green/20 text-discord-green flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-white">Neuen Eintrag erstellen</h2>
+        </div>
+        <button data-close="modal-add" class="p-1.5 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="add-game-form" class="p-6 space-y-4 overflow-y-auto">
+        <!-- Titel (Pflichtfeld) -->
+        <div>
+          <label for="add-title" class="block text-sm font-semibold text-white mb-1.5">
+            Titel <span class="text-discord-red">*</span>
+          </label>
+          <input
+            id="add-title"
+            type="text"
+            required
+            placeholder="z. B. The Witcher 3: Wild Hunt"
+            class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+          />
+        </div>
+
+        <!-- Plattform & Genre -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="add-platform" class="block text-sm font-semibold text-white mb-1.5">Plattform</label>
+            <input
+              id="add-platform"
+              type="text"
+              list="platform-suggestions"
+              placeholder="z. B. PC, PS5, Switch..."
+              class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+            />
+            <datalist id="platform-suggestions">
+              <option value="PC"></option>
+              <option value="PS5"></option>
+              <option value="Switch"></option>
+              <option value="Xbox Series X"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="add-genre" class="block text-sm font-semibold text-white mb-1.5">Genre</label>
+            <input
+              id="add-genre"
+              type="text"
+              list="genre-suggestions"
+              placeholder="z. B. Action-RPG, Shooter..."
+              class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+            />
+            <datalist id="genre-suggestions">
+              <option value="Action-RPG"></option>
+              <option value="RPG"></option>
+              <option value="Action-Adventure"></option>
+              <option value="Roguelike"></option>
+              <option value="Metroidvania"></option>
+              <option value="Shooter"></option>
+              <option value="Indie"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Status, Bewertung & Jahr -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="add-status" class="block text-sm font-semibold text-white mb-1.5">Status</label>
+            <select
+              id="add-status"
+              class="w-full px-3 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white focus:outline-none focus:border-discord-blurple cursor-pointer"
+            >
+              <option value="Durchgespielt">Durchgespielt</option>
+              <option value="Spiele gerade">Spiele gerade</option>
+              <option value="Backlog" selected>Backlog</option>
+              <option value="Platin">Platin</option>
+              <option value="Abgebrochen">Abgebrochen</option>
+            </select>
+          </div>
+          <div>
+            <label for="add-rating" class="block text-sm font-semibold text-white mb-1.5">Bewertung (0–10)</label>
+            <input
+              id="add-rating"
+              type="number"
+              min="0"
+              max="10"
+              step="0.1"
+              placeholder="z. B. 8.5"
+              class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+            />
+          </div>
+          <div>
+            <label for="add-year" class="block text-sm font-semibold text-white mb-1.5">Release-Jahr</label>
+            <input
+              id="add-year"
+              type="number"
+              min="1970"
+              max="2100"
+              step="1"
+              placeholder="z. B. 2026"
+              class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+            />
+          </div>
+        </div>
+
+        <!-- Cover-URL -->
+        <div>
+          <label for="add-cover" class="block text-sm font-semibold text-white mb-1.5">
+            Cover-URL <span class="text-xs font-normal text-discord-muted">(optional)</span>
+          </label>
+          <input
+            id="add-cover"
+            type="url"
+            placeholder="https://... (leer lassen für automatisches Platzhalter-Cover)"
+            class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple"
+          />
+        </div>
+
+        <!-- Notizen & Fazit -->
+        <div>
+          <label for="add-notes" class="block text-sm font-semibold text-white mb-1.5">Notizen & Fazit</label>
+          <textarea
+            id="add-notes"
+            rows="3"
+            placeholder="Deine Gedanken, Spielzeit oder Highlights..."
+            class="w-full px-3.5 py-2.5 bg-discord-bg border border-discord-border rounded-xl text-sm text-white placeholder-discord-muted focus:outline-none focus:border-discord-blurple resize-y"
+          ></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-discord-border flex items-center justify-end gap-2">
+          <button type="button" data-close="modal-add" class="px-4 py-2 rounded-xl text-sm font-medium bg-discord-card hover:bg-discord-hover text-white transition-colors cursor-pointer">
+            Abbrechen
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-discord-green hover:bg-emerald-600 text-white shadow-md shadow-discord-green/20 transition-colors cursor-pointer">
+            Spiel speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Application Logic -->
   <script>
     // =========================================================================
-    // Fallback-Beispieldaten (8 bekannte Spiele mit schicken Platzhalter-Covern)
+    // Fallback-Beispieldaten (bekannte Spiele mit schicken Platzhalter-Covern)
     // =========================================================================
     const DEMO_GAMES = [
       {
@@ -633,10 +809,15 @@
       }
     ];
 
+    const CUSTOM_GAMES_STORAGE_KEY = 'gamevault_custom_games';
+
     // App-Zustand
+    let baseGames = []; // Demo-Spiele oder Google-Sheet-Spiele
+    let customGames = loadCustomGamesFromStorage();
     let allGames = [];
     let filteredGames = [];
     let currentView = 'grid'; // 'grid' | 'list'
+    let activeDetailGame = null;
     let activeSheetUrl = localStorage.getItem('gamevault_sheet_url') || '';
 
     // DOM-Elemente
@@ -645,6 +826,7 @@
     const tableBodyEl = document.getElementById('games-table-body');
     const emptyStateEl = document.getElementById('empty-state');
     const searchInput = document.getElementById('search-input');
+    const btnClearSearch = document.getElementById('btn-clear-search');
     const filterPlatform = document.getElementById('filter-platform');
     const filterStatus = document.getElementById('filter-status');
     const filterGenre = document.getElementById('filter-genre');
@@ -653,6 +835,37 @@
     const btnResetFilters = document.getElementById('btn-reset-filters');
     const dataSourceBadge = document.getElementById('data-source-badge');
     const btnSync = document.getElementById('btn-sync');
+
+    // =========================================================================
+    // LocalStorage für selbst erstellte Einträge
+    // =========================================================================
+    function loadCustomGamesFromStorage() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_GAMES_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(g => ({
+          ...g,
+          isCustom: true,
+          customId: g.customId || `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+        }));
+      } catch (err) {
+        return [];
+      }
+    }
+
+    function saveCustomGamesToStorage() {
+      try {
+        localStorage.setItem(CUSTOM_GAMES_STORAGE_KEY, JSON.stringify(customGames));
+      } catch (err) {
+        showToast('Eintrag konnte nicht lokal gespeichert werden.', 'error');
+      }
+    }
+
+    function rebuildAllGames() {
+      allGames = [...customGames, ...baseGames];
+    }
 
     // =========================================================================
     // Hilfsfunktionen
@@ -692,12 +905,12 @@
     }
 
     function isPlatinumStatus(status) {
-      const s = (status || '').toLowerCase();
+      const s = String(status || '').toLowerCase();
       return s.includes('platin') || s.includes('platinum') || s.includes('100%') || s.includes('100 %');
     }
 
     function isCompletedStatus(status) {
-      const s = (status || '').toLowerCase();
+      const s = String(status || '').toLowerCase();
       return isPlatinumStatus(s) || s.includes('durchgespielt') || s.includes('beendet') || s.includes('fertig');
     }
 
@@ -721,7 +934,7 @@
     }
 
     function getStatusStyle(status) {
-      const s = (status || '').toLowerCase();
+      const s = String(status || '').toLowerCase();
       if (isPlatinumStatus(s)) {
         return {
           bg: 'psn-platinum-badge',
@@ -756,17 +969,14 @@
     }
 
     function normalizeSheetUrl(input) {
-      const trimmed = (input || '').trim();
+      const trimmed = String(input || '').trim();
       if (!trimmed) return '';
-      // Falls bereits eine CSV-URL
       if (trimmed.includes('output=csv') || trimmed.includes('format=csv')) {
         return trimmed;
       }
-      // Falls nur eine Google Sheet ID (keine URL)
       if (!trimmed.startsWith('http')) {
         return `https://docs.google.com/spreadsheets/d/${trimmed}/gviz/tq?tqx=out:csv`;
       }
-      // Falls normale Google Sheet URL -> ID extrahieren
       const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
       if (match && match[1]) {
         return `https://docs.google.com/spreadsheets/d/${match[1]}/gviz/tq?tqx=out:csv`;
@@ -821,7 +1031,6 @@
       }
 
       const headers = rows[0].map(h => h.toLowerCase().trim());
-
       const findIndex = (aliases) => headers.findIndex(h => aliases.some(a => h.includes(a)));
 
       const idxTitle = findIndex(['titel', 'title', 'name', 'spiel', 'game']);
@@ -838,7 +1047,7 @@
       }
 
       return rows.slice(1).map(row => {
-        const rawRating = idxRating >= 0 ? (row[idxRating] || '').replace(',', '.') : '0';
+        const rawRating = idxRating >= 0 ? String(row[idxRating] || '').replace(',', '.') : '0';
         const parsedRating = parseFloat(rawRating);
         const rawYear = idxYear >= 0 ? parseInt(row[idxYear], 10) : null;
         const title = row[idxTitle] || 'Unbenanntes Spiel';
@@ -881,7 +1090,8 @@
         const csvText = await response.text();
         const parsedGames = parseCSV(csvText);
 
-        allGames = parsedGames;
+        baseGames = parsedGames;
+        rebuildAllGames();
         activeSheetUrl = rawUrl;
         localStorage.setItem('gamevault_sheet_url', rawUrl);
 
@@ -905,7 +1115,8 @@
     }
 
     function loadDemoData(showNotification = true) {
-      allGames = [...DEMO_GAMES];
+      baseGames = [...DEMO_GAMES];
+      rebuildAllGames();
       activeSheetUrl = '';
       localStorage.removeItem('gamevault_sheet_url');
       document.getElementById('sheet-url-input').value = '';
@@ -934,10 +1145,10 @@
       const total = allGames.length;
       const platinum = allGames.filter(g => isPlatinumStatus(g.status)).length;
       const completed = allGames.filter(g => isCompletedStatus(g.status)).length;
-      const playing = allGames.filter(g => g.status.toLowerCase().includes('spiele')).length;
-      const ratedGames = allGames.filter(g => g.bewertung > 0);
+      const playing = allGames.filter(g => String(g.status || '').toLowerCase().includes('spiele')).length;
+      const ratedGames = allGames.filter(g => Number(g.bewertung) > 0);
       const avg = ratedGames.length > 0
-        ? (ratedGames.reduce((sum, g) => sum + g.bewertung, 0) / ratedGames.length)
+        ? (ratedGames.reduce((sum, g) => sum + Number(g.bewertung), 0) / ratedGames.length)
         : 0;
 
       document.getElementById('stat-total').textContent = total;
@@ -956,7 +1167,7 @@
     function populateFilters() {
       const fillSelect = (selectEl, defaultLabel, values) => {
         const current = selectEl.value;
-        const unique = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+        const unique = [...new Set(values.map(v => String(v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
         selectEl.innerHTML = `<option value="">${defaultLabel}</option>` +
           unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
         if (unique.includes(current)) {
@@ -970,34 +1181,41 @@
     }
 
     // =========================================================================
-    // Filtern, Sortieren & Rendern
+    // Filtern, Sortieren & Rendern (robuste Suche)
     // =========================================================================
     function applyFiltersAndRender() {
-      const query = searchInput.value.toLowerCase().trim();
+      const rawQuery = String(searchInput.value || '');
+      const query = rawQuery.toLowerCase().trim();
       const platform = filterPlatform.value;
       const status = filterStatus.value;
       const genre = filterGenre.value;
       const sortBy = sortSelect.value;
 
-      const hasFilters = query || platform || status || genre;
+      // Löschen-Button im Suchfeld ein-/ausblenden
+      btnClearSearch.classList.toggle('hidden', rawQuery.length === 0);
+
+      const hasFilters = Boolean(query || platform || status || genre);
       btnResetFilters.classList.toggle('hidden', !hasFilters);
 
       filteredGames = allGames.filter(g => {
         const matchQuery = !query ||
-          g.titel.toLowerCase().includes(query) ||
-          g.genre.toLowerCase().includes(query) ||
-          g.notizen.toLowerCase().includes(query) ||
-          g.plattform.toLowerCase().includes(query);
-        const matchPlatform = !platform || g.plattform === platform;
-        const matchStatus = !status || g.status === status;
-        const matchGenre = !genre || g.genre === genre;
+          String(g.titel || '').toLowerCase().includes(query) ||
+          String(g.genre || '').toLowerCase().includes(query) ||
+          String(g.notizen || '').toLowerCase().includes(query) ||
+          String(g.plattform || '').toLowerCase().includes(query) ||
+          String(g.status || '').toLowerCase().includes(query) ||
+          String(g.jahr || '').toLowerCase().includes(query);
+
+        const matchPlatform = !platform || String(g.plattform || '') === platform;
+        const matchStatus = !status || String(g.status || '') === status;
+        const matchGenre = !genre || String(g.genre || '') === genre;
         return matchQuery && matchPlatform && matchStatus && matchGenre;
       });
 
       filteredGames.sort((a, b) => {
-        if (sortBy === 'title-asc') return a.titel.localeCompare(b.titel, 'de');
+        if (sortBy === 'title-asc') return String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
         if (sortBy === 'year-desc') return (Number(b.jahr) || 0) - (Number(a.jahr) || 0);
-        return (b.bewertung || 0) - (a.bewertung || 0); // rating-desc
+        return (Number(b.bewertung) || 0) - (Number(a.bewertung) || 0); // rating-desc
       });
 
       resultsCountEl.textContent = `${filteredGames.length} ${filteredGames.length === 1 ? 'Spiel' : 'Spiele'} angezeigt`;
@@ -1027,21 +1245,21 @@
 
     function renderGrid() {
       gridEl.innerHTML = filteredGames.map((game, idx) => {
-        const st = getStatusStyle(game.status);
-        const ratingCls = getRatingColorClass(game.bewertung);
+        const rating = Number(game.bewertung) || 0;
+        const ratingCls = getRatingColorClass(rating);
         const fallback = getFallbackCover(game.titel);
         return `
           <article data-index="${idx}" class="game-card group bg-discord-surface border border-discord-border hover:border-discord-blurple rounded-2xl overflow-hidden flex flex-col cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30">
             <div class="relative aspect-[3/4] bg-discord-bg overflow-hidden shrink-0 p-3">
               <img
-                src="${escapeHtml(game.cover)}"
+                src="${escapeHtml(game.cover || fallback)}"
                 alt="${escapeHtml(game.titel)}"
                 loading="lazy"
                 onerror="this.onerror=null;this.src='${fallback}';"
                 class="game-cover-fit rounded-lg group-hover:scale-[1.03] transition-transform duration-300"
               />
               <div class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-discord-bg/90 border border-discord-border backdrop-blur-md game-rating-fixed font-extrabold ${ratingCls}">
-                ${game.bewertung > 0 ? game.bewertung.toFixed(1) : '–'}
+                ${rating > 0 ? rating.toFixed(1) : '–'}
               </div>
               <div class="absolute bottom-2.5 left-2.5">
                 ${renderStatusBadge(game.status)}
@@ -1069,14 +1287,14 @@
 
     function renderTable() {
       tableBodyEl.innerHTML = filteredGames.map((game, idx) => {
-        const st = getStatusStyle(game.status);
-        const ratingCls = getRatingColorClass(game.bewertung);
+        const rating = Number(game.bewertung) || 0;
+        const ratingCls = getRatingColorClass(rating);
         const fallback = getFallbackCover(game.titel);
         return `
           <tr data-index="${idx}" class="game-row hover:bg-discord-hover/60 transition-colors cursor-pointer">
             <td class="py-3 px-4">
               <div class="flex items-center gap-3">
-                <img src="${escapeHtml(game.cover)}" onerror="this.onerror=null;this.src='${fallback}';" alt="" class="w-10 h-12 rounded-md game-cover-fit p-0.5 border border-discord-border/60 shrink-0" />
+                <img src="${escapeHtml(game.cover || fallback)}" onerror="this.onerror=null;this.src='${fallback}';" alt="" class="w-10 h-12 rounded-md game-cover-fit p-0.5 border border-discord-border/60 shrink-0" />
                 <span class="game-title-fixed font-semibold text-white truncate max-w-[200px] sm:max-w-xs">${escapeHtml(game.titel)}</span>
               </div>
             </td>
@@ -1087,7 +1305,7 @@
             </td>
             <td class="py-3 px-4 text-center game-desc-fixed text-discord-muted whitespace-nowrap">${game.jahr || '–'}</td>
             <td class="py-3 px-4 text-right game-rating-fixed font-extrabold ${ratingCls} whitespace-nowrap">
-              ${game.bewertung > 0 ? game.bewertung.toFixed(1) : '–'}
+              ${rating > 0 ? rating.toFixed(1) : '–'}
             </td>
           </tr>
         `;
@@ -1115,22 +1333,24 @@
 
     function openDetailModal(game) {
       if (!game) return;
-      const st = getStatusStyle(game.status);
+      activeDetailGame = game;
+
+      const rating = Number(game.bewertung) || 0;
       const img = document.getElementById('detail-cover');
-      img.src = game.cover;
+      img.src = game.cover || getFallbackCover(game.titel);
       img.onerror = () => { img.onerror = null; img.src = getFallbackCover(game.titel); };
 
       document.getElementById('detail-title').textContent = game.titel;
       document.getElementById('detail-platform').textContent = game.plattform || '–';
       document.getElementById('detail-genre').textContent = game.genre || '–';
       document.getElementById('detail-year').textContent = game.jahr || '–';
-      document.getElementById('detail-rating').textContent = game.bewertung > 0 ? game.bewertung.toFixed(1) : '–';
+      document.getElementById('detail-rating').textContent = rating > 0 ? rating.toFixed(1) : '–';
       document.getElementById('detail-notes').textContent = game.notizen || 'Keine Notizen hinterlegt.';
 
       document.getElementById('detail-status-badge').innerHTML = renderStatusBadge(game.status, 'px-3 py-1');
 
       // 5-Sterne-Skala aus 10er-Wertung
-      const starScore = Math.round((game.bewertung / 2) * 2) / 2;
+      const starScore = Math.round((rating / 2) * 2) / 2;
       const starsEl = document.getElementById('detail-stars');
       starsEl.innerHTML = '';
       for (let i = 1; i <= 5; i++) {
@@ -1141,7 +1361,11 @@
           </svg>
         `;
       }
-      starsEl.innerHTML += `<span class="ml-2 game-meta-fixed font-semibold text-white">${game.bewertung > 0 ? game.bewertung.toFixed(1) + ' von 10' : 'Unbewertet'}</span>`;
+      starsEl.innerHTML += `<span class="ml-2 game-meta-fixed font-semibold text-white">${rating > 0 ? rating.toFixed(1) + ' von 10' : 'Unbewertet'}</span>`;
+
+      // Löschen-Button nur für selbst erstellte Einträge anzeigen
+      const customActions = document.getElementById('detail-custom-actions');
+      customActions.classList.toggle('hidden', !game.isCustom);
 
       openModal('modal-detail');
     }
@@ -1150,6 +1374,14 @@
     // Event-Listener
     // =========================================================================
     searchInput.addEventListener('input', applyFiltersAndRender);
+    searchInput.addEventListener('keyup', applyFiltersAndRender);
+
+    btnClearSearch.addEventListener('click', () => {
+      searchInput.value = '';
+      applyFiltersAndRender();
+      searchInput.focus();
+    });
+
     filterPlatform.addEventListener('change', applyFiltersAndRender);
     filterStatus.addEventListener('change', applyFiltersAndRender);
     filterGenre.addEventListener('change', applyFiltersAndRender);
@@ -1180,6 +1412,10 @@
     });
 
     // Modal-Steuerung
+    document.getElementById('btn-open-add').addEventListener('click', () => {
+      openModal('modal-add');
+      setTimeout(() => document.getElementById('add-title').focus(), 50);
+    });
     document.getElementById('btn-open-sheet').addEventListener('click', () => {
       document.getElementById('sheet-url-input').value = activeSheetUrl;
       document.getElementById('sheet-error-box').classList.add('hidden');
@@ -1192,7 +1428,7 @@
     });
 
     // Klick auf Hintergrund schließt Modal
-    ['modal-sheet', 'modal-detail', 'modal-discord'].forEach(id => {
+    ['modal-sheet', 'modal-detail', 'modal-discord', 'modal-add'].forEach(id => {
       const modal = document.getElementById(id);
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(id);
@@ -1202,8 +1438,61 @@
     // ESC schließt Modals
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['modal-sheet', 'modal-detail', 'modal-discord'].forEach(closeModal);
+        ['modal-sheet', 'modal-detail', 'modal-discord', 'modal-add'].forEach(closeModal);
       }
+    });
+
+    // Neues Spiel speichern
+    document.getElementById('add-game-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('add-title').value.trim();
+      if (!title) {
+        showToast('Bitte gib einen Titel ein.', 'error');
+        return;
+      }
+
+      const rawRating = document.getElementById('add-rating').value;
+      const parsedRating = rawRating !== '' ? parseFloat(String(rawRating).replace(',', '.')) : 0;
+      const rawYear = document.getElementById('add-year').value;
+      const parsedYear = rawYear !== '' ? parseInt(rawYear, 10) : '';
+      const coverUrl = document.getElementById('add-cover').value.trim();
+
+      const newGame = {
+        customId: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        isCustom: true,
+        titel: title,
+        plattform: document.getElementById('add-platform').value.trim() || 'Unbekannt',
+        genre: document.getElementById('add-genre').value.trim() || 'Sonstiges',
+        status: document.getElementById('add-status').value || 'Backlog',
+        bewertung: !isNaN(parsedRating) ? Math.min(10, Math.max(0, parsedRating)) : 0,
+        jahr: parsedYear !== '' && !isNaN(parsedYear) ? parsedYear : '',
+        cover: coverUrl || getFallbackCover(title),
+        notizen: document.getElementById('add-notes').value.trim()
+      };
+
+      customGames.unshift(newGame);
+      saveCustomGamesToStorage();
+      rebuildAllGames();
+      populateFilters();
+      applyFiltersAndRender();
+
+      e.target.reset();
+      closeModal('modal-add');
+      showToast(`"${newGame.titel}" wurde hinzugefügt!`, 'success');
+    });
+
+    // Selbst erstellten Eintrag löschen
+    document.getElementById('btn-delete-custom').addEventListener('click', () => {
+      if (!activeDetailGame || !activeDetailGame.isCustom) return;
+      const deletedTitle = activeDetailGame.titel;
+      customGames = customGames.filter(g => g.customId !== activeDetailGame.customId);
+      saveCustomGamesToStorage();
+      rebuildAllGames();
+      populateFilters();
+      applyFiltersAndRender();
+      closeModal('modal-detail');
+      activeDetailGame = null;
+      showToast(`"${deletedTitle}" wurde gelöscht.`, 'info');
     });
 
     // Google Sheet laden & Sync
